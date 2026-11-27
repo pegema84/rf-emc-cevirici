@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RF / EMC birim çevirici</title>
+<meta name="theme-color" content="#16203a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RF Çevirici">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE: sakin laboratuvar aracı, masaüstü programın devamı
+   IDEA: cihaz ön paneli: üstte koyu panel ve giriş, altta okunan değerler listesi
+   PICTURE: canlı sonuç listesi, büyük sayılar; girilen birimin satırı vurgulu
+   COLOUR and TYPE: lacivert panel, krem giriş, yeşil vurgu (masaüstü uygulamanın renkleri); Inter Tight + Inter
+   LAYOUT: tek sütun, telefon önce; geniş ekranda giriş solda, sonuçlar sağda */
+:root{color-scheme:light dark;--bg:light-dark(#e6ecf5,#0d1426);--panel:#16203a;--panel2:#22305a;--ink:light-dark(#14233f,#e3eaf7);--mute:light-dark(#5a6c8c,#93a3c2);
+--card:light-dark(#ffffff,#18223c);--line:light-dark(#d3dbe8,#26324f);--inp:#fff3c2;--inpline:#cfa93a;--acc:#2f9e6a;--hi:light-dark(#dff3e7,#163a2b);--hink:light-dark(#0f5132,#9be3bd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Roboto,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--panel);color:#fff;padding:18px max(4vw,14px) 20px}
+h1{font:700 26px/1.1 "Inter Tight",Inter,Roboto,system-ui,sans-serif;margin:0 0 4px;text-wrap:balance}
+.sub{color:#9fb2d6;font-size:14px;margin:0 0 14px}
+.tabs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px;margin:0 calc(-1*max(4vw,14px));padding-inline:max(4vw,14px);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;scroll-snap-align:start;min-height:40px;padding:8px 14px;border-radius:20px;border:1px solid #3a4f7e;background:var(--panel2);color:#dbe4f5;font:500 15px Inter,Roboto,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tab[aria-current=true]{background:#fff3c2;color:#16203a;border-color:#fff3c2;font-weight:600}
+.tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.form{margin-top:16px;display:grid;gap:12px}
+.hint{color:#b9c7e2;font-size:14px;margin:12px 0 0}
+label{display:block;font-size:14px;color:#c6d3ea;margin-bottom:5px}
+.row{display:flex;gap:8px}
+input,select{font:500 17px Inter,Roboto,system-ui,sans-serif;min-height:48px;border-radius:10px;border:1px solid var(--inpline);background:var(--inp);color:#1f2937;padding:8px 12px}
+input{flex:1;width:100%;font-variant-numeric:tabular-nums}
+input.big{font:600 26px/1 "Inter Tight",Inter,Roboto,system-ui,sans-serif;min-height:58px}
+select{flex:none;max-width:60%;background:#fbe3a0}
+select.full{flex:1;max-width:none}
+input[aria-invalid=true]{border:2px solid #f87171}
+main{padding:16px max(4vw,14px) 28px}
+.err{background:#fde2e2;color:#7f1d1d;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:600}
+.err:empty{display:none}
+.res{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.g{font:600 13px Inter,Roboto,system-ui,sans-serif;color:var(--mute);padding:14px 16px 6px;border-top:1px solid var(--line)}
+.g:first-child{border-top:0}
+.r{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 16px;min-height:52px;border-top:1px solid var(--line)}
+.g+.r{border-top:0}
+.r.on{background:var(--hi)}
+.lab{flex:1;color:var(--mute);font-size:15px}
+.val{font:600 21px/1.2 "Inter Tight",Inter,Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;cursor:pointer;background:none;border:0;color:var(--ink);padding:6px 4px;min-height:44px}
+.r.on .val{color:var(--hink)}
+.u{display:inline-block;min-width:4.4em;font:500 14px Inter,Roboto,system-ui,sans-serif;color:var(--mute);white-space:nowrap}
+.use{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:18px;cursor:pointer}
+.use:hover{color:var(--acc);border-color:var(--acc)}
+.foot{color:var(--mute);font-size:13px;margin:14px 2px 0}
+.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;background:#16203a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(min-width:860px){.wrap{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);min-height:100vh}.top{padding:28px 28px;position:sticky;top:0;height:100vh;overflow-y:auto}.tabs{flex-wrap:wrap;overflow:visible;margin:0;padding:0}main{padding:28px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style></head><body>
+<div class="wrap">
+<header class="top">
+<h1>RF / EMC birim çevirici</h1>
+<p class="sub">Masaüstü programla aynı formüller · internetsiz çalışır · v1.0</p>
+<nav class="tabs" id="tabs" aria-label="Çeviriler"></nav>
+<form class="form" id="form" autocomplete="off"></form>
+<p class="hint" id="hint"></p>
+</header>
+<main>
+<div class="err" id="err" role="alert"></div>
+<div class="res" id="res" aria-live="polite"></div>
+<p class="foot" id="foot">Değere dokunun: panoya kopyalanır. ↑ düğmesi o satırı yeni giriş yapar.</p>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script>/* Hesap çekirdeği: masaüstü calculators.py ile birebir aynı formüller */
+const C0 = 299792458, MU0 = 1.2566370614359173e-6, Z0 = 120 * Math.PI;
+const db10 = x => 10 * Math.log10(x), db20 = x => 20 * Math.log10(x);
+const undb10 = x => 10 ** (x / 10), undb20 = x => 10 ** (x / 20);
+const DBM_DBUV = 90 + 10 * Math.log10(50);
+function num(t, label) {
+  const s = String(t ?? '').trim().replace(/,/g, '.').replace(/ /g, '').replace(/−/g, '-');
+  const x = s === '' ? NaN : Number(s);
+  if (!Number.isFinite(x)) throw new Error(`«${label}» için geçerli bir sayı girin.`);
+  return x;
+}
+function pos(x, name) { if (!(x > 0) || !Number.isFinite(x)) throw new Error(`${name} sıfırdan büyük olmalı.`); return x; }
+const U_LEN = [['m', 1], ['cm', 1e-2], ['mm', 1e-3], ['km', 1e3], ['ft', 0.3048], ['in', 0.0254]];
+
+function toVolts(val, u, z) {
+  const lin = { V: 1, mV: 1e-3, 'µV': 1e-6 }, cur = { A: 1, mA: 1e-3, 'µA': 1e-6 }, pw = { W: 1, mW: 1e-3, pW: 1e-12 };
+  if (u in lin) return pos(val, 'Değer') * lin[u];
+  if (u in cur) return pos(val, 'Değer') * cur[u] * z;
+  if (u in pw) return Math.sqrt(pos(val, 'Değer') * pw[u] * z);
+  const ov = { dBV: 0, dBmV: 60, 'dBµV': 120 }, oa = { dBA: 0, dBmA: 60, 'dBµA': 120 }, op = { dBW: 0, dBm: 30, dBpW: 120 };
+  if (u in ov) return undb20(val - ov[u]);
+  if (u in oa) return undb20(val - oa[u]) * z;
+  if (u in op) return Math.sqrt(undb10(val - op[u]) * z);
+  throw new Error('Bilinmeyen birim');
+}
+function fieldToE(x, u) {
+  const k = 1e-12 / MU0 * Z0;
+  switch (u) {
+    case 'V/m': return pos(x, 'Değer');
+    case 'dBµV/m': return undb20(x - 120);
+    case 'A/m': return pos(x, 'Değer') * Z0;
+    case 'dBµA/m': return undb20(x - 120) * Z0;
+    case 'pT': return pos(x, 'Değer') * k;
+    case 'dBpT': return undb20(x) * k;
+    case 'T': return pos(x, 'Değer') / MU0 * Z0;
+    case 'Gauss': return pos(x, 'Değer') * 1e-4 / MU0 * Z0;
+    case 'W/m²': return Math.sqrt(pos(x, 'Değer') * Z0);
+    case 'mW/cm²': return Math.sqrt(pos(x, 'Değer') * 10 * Z0);
+    case 'dBmW/m²': return Math.sqrt(undb10(x) * 1e-3 * Z0);
+  }
+  throw new Error('Bilinmeyen birim');
+}
+const LEVEL_U = ['V', 'mV', 'µV', 'dBV', 'dBmV', 'dBµV', 'A', 'mA', 'µA', 'dBA', 'dBmA', 'dBµA', 'W', 'mW', 'pW', 'dBW', 'dBm', 'dBpW'];
+const FIELD_U = ['V/m', 'dBµV/m', 'A/m', 'dBµA/m', 'pT', 'dBpT', 'T', 'Gauss', 'W/m²', 'mW/cm²', 'dBmW/m²'];
+const LEN_U = [['m', 1], ['cm', 1e-2], ['mm', 1e-3], ['µm', 1e-6], ['km', 1e3], ['in', 0.0254], ['ft', 0.3048], ['mil', 2.54e-5]];
+
+/* inputs: {key,label,def, units?:[[etiket, çarpan|fn]], choices?:[[etiket, değer]], unitKey?} ; pick: sonuç satırını girişe taşımak için */
+const CONVS = [
+  { id: 'seviye', name: 'Seviye: V · A · W · dB', hint: 'dBµV, dBm, dBµA … aynı empedansta hepsi',
+    inputs: [{ key: 'x', label: 'Değer', def: '0', sel: 'unit' }, { key: 'unit', label: 'Birim', choices: LEVEL_U.map(u => [u, u]), def: 16 },
+      { key: 'z', label: 'Empedans', def: '50', units: [['Ω', 1]] }],
+    pick: { x: 'x', unit: 'unit', list: LEVEL_U },
+    fn: v => { const z = pos(v.z, 'Empedans'), V = toVolts(v.x, v.unit, z), i = V / z, p = V * V / z; return [
+      ['## Gerilim'], ['V', V, 'V'], ['mV', V * 1e3, 'mV'], ['µV', V * 1e6, 'µV'], ['dBV', db20(V), 'dBV'], ['dBmV', db20(V) + 60, 'dBmV'], ['dBµV', db20(V) + 120, 'dBµV'],
+      ['## Akım'], ['A', i, 'A'], ['mA', i * 1e3, 'mA'], ['µA', i * 1e6, 'µA'], ['dBA', db20(i), 'dBA'], ['dBmA', db20(i) + 60, 'dBmA'], ['dBµA', db20(i) + 120, 'dBµA'],
+      ['## Güç'], ['W', p, 'W'], ['mW', p * 1e3, 'mW'], ['pW', p * 1e12, 'pW'], ['dBW', db10(p), 'dBW'], ['dBm', db10(p) + 30, 'dBm'], ['dBpW', db10(p) + 120, 'dBpW']]; } },
+  { id: 'alan', name: 'Alan şiddeti', hint: 'V/m, dBµV/m, A/m, pT, dBpT, W/m² (uzak alan, 377 Ω)',
+    inputs: [{ key: 'x', label: 'Değer', def: '1' }, { key: 'unit', label: 'Birim', choices: FIELD_U.map(u => [u, u]), def: 0 }],
+    pick: { x: 'x', unit: 'unit', list: FIELD_U },
+    fn: v => { const e = fieldToE(v.x, v.unit), h = e / Z0, b = MU0 * h, s = e * e / Z0; return [
+      ['## Elektrik alan'], ['E', e, 'V/m'], ['E', db20(e) + 120, 'dBµV/m'],
+      ['## Manyetik alan'], ['H', h, 'A/m'], ['H', db20(h) + 120, 'dBµA/m'], ['B', b * 1e12, 'pT'], ['B', db20(b * 1e12), 'dBpT'], ['B', b, 'T'], ['B', b * 1e4, 'Gauss'],
+      ['## Güç yoğunluğu'], ['S', s, 'W/m²'], ['S', s / 10, 'mW/cm²'], ['S', db10(s * 1e3), 'dBmW/m²']]; } },
+  { id: 'db', name: 'dB ↔ oran', hint: 'güç ve gerilim/akım oranı',
+    inputs: [{ key: 'mode', label: 'İşlem', choices: [['dB → oranlar', 'db'], ['Güç oranı → dB', 'pr'], ['Gerilim/akım oranı → dB', 'vr']], def: 0 }, { key: 'x', label: 'Değer', def: '3' }],
+    fn: v => v.mode === 'db' ? [['Güç oranı (P2/P1)', undb10(v.x), ''], ['Gerilim / akım oranı (V2/V1)', undb20(v.x), '']]
+      : v.mode === 'pr' ? [['Güç oranı → dB', db10(pos(v.x, 'Oran')), 'dB']] : [['Gerilim / akım oranı → dB', db20(pos(v.x, 'Oran')), 'dB']] },
+  { id: 'sinus', name: 'RMS · tepe · p-p', hint: 'sinüs dalgası için',
+    inputs: [{ key: 'mode', label: 'Girilen değer', choices: [['RMS (etkin)', 'rms'], ['Tepe (peak)', 'peak'], ['Tepeden tepeye', 'pp'], ['Ortalama (doğrultulmuş)', 'avg']], def: 0 }, { key: 'x', label: 'Değer', def: '1' }],
+    fn: v => { const x = pos(v.x, 'Değer'), vp = { rms: x * Math.SQRT2, peak: x, pp: x / 2, avg: x * Math.PI / 2 }[v.mode]; return [
+      ['Tepe (peak)', vp, ''], ['Etkin (RMS)', vp / Math.SQRT2, ''], ['Tepeden tepeye (p-p)', 2 * vp, ''], ['Ortalama (tam dalga doğrultulmuş)', 2 * vp / Math.PI, ''],
+      ['Tepe faktörü (crest)', Math.SQRT2, ''], ['Tepe faktörü', db20(Math.SQRT2), 'dB']]; } },
+  { id: 'dalga', name: 'Frekans ↔ dalga boyu', hint: 'periyot, λ, λ/2, λ/4',
+    inputs: [{ key: 'f', label: 'Frekans', def: '100', units: [['MHz', 1e6], ['GHz', 1e9], ['kHz', 1e3], ['Hz', 1]] }, { key: 'vf', label: 'Hız faktörü (boşluk = 1)', def: '1' }],
+    fn: v => { const f = pos(v.f, 'Frekans'), vf = pos(v.vf, 'Hız faktörü'), l0 = C0 / f, l = l0 * vf; return [
+      ['Periyot', 1 / f, 's'], ['Periyot', 1e9 / f, 'ns'], ['Dalga boyu (serbest uzay)', l0, 'm'], ['Dalga boyu (ortamda)', l, 'm'], ['Dalga boyu (ortamda)', l * 100, 'cm'],
+      ['λ/2', l / 2, 'm'], ['λ/4', l / 4, 'm'], ['Dalga sayısı k = 2π/λ', 2 * Math.PI / l, 'rad/m']]; } },
+  { id: 'uzunluk', name: 'Uzunluk', hint: 'm, mm, inç, fit, mil',
+    inputs: [{ key: 'x', label: 'Değer', def: '1' }, { key: 'unit', label: 'Birim', choices: LEN_U, def: 0 }],
+    pick: { x: 'x', unit: 'unit', list: LEN_U.map(u => u[0]) },
+    fn: v => { const m = pos(v.x, 'Değer') * v.unit; return [['metre', m, 'm'], ['santimetre', m * 100, 'cm'], ['milimetre', m * 1e3, 'mm'], ['mikrometre', m * 1e6, 'µm'],
+      ['kilometre', m / 1e3, 'km'], ['inç', m / 0.0254, 'in'], ['fit', m / 0.3048, 'ft'], ['mil (1/1000 in)', m / 2.54e-5, 'mil']]; } },
+  { id: 'mesafe', name: 'Mesafe düzeltmesi', hint: '3 m ↔ 10 m, 20·log(d1/d2)',
+    inputs: [{ key: 'e1', label: 'Seviye', def: '40', units: [['dBµV/m', 1]] }, { key: 'd1', label: 'Ölçüm mesafesi', def: '3', units: U_LEN }, { key: 'd2', label: 'Hedef mesafe', def: '10', units: U_LEN }],
+    fn: v => { const c = db20(pos(v.d1, 'Mesafe 1') / pos(v.d2, 'Mesafe 2')), e2 = v.e1 + c; return [['Düzeltme', c, 'dB'], ['Yeni mesafedeki seviye', e2, 'dBµV/m'], ['Yeni mesafedeki alan', undb20(e2 - 120), 'V/m']]; } },
+  { id: 'prob', name: 'Akım probu', hint: 'alıcı seviyesi − Zt → dBµA',
+    inputs: [{ key: 'lvl', label: 'Alıcı seviyesi', def: '80', units: [['dBµV', x => x], ['dBm (50 Ω)', x => x + DBM_DBUV]] },
+      { key: 'zt', label: 'Transfer empedansı Zt', def: '0', units: [['dBΩ', x => x], ['Ω', x => db20(pos(x, 'Zt'))]] }],
+    fn: v => { const a = v.lvl - v.zt; return [['Akım seviyesi', a, 'dBµA'], ['Akım', undb20(a - 120) * 1e6, 'µA'], ['Akım', undb20(a - 120) * 1e3, 'mA'], ['Alıcı gerilimi', undb20(v.lvl - 120) * 1e3, 'mV']]; } },
+];
+
+/* st: {key: {t: metin, u: indeks}} -> satırlar */
+function compute(cv, st) {
+  const v = {};
+  for (const inp of cv.inputs) {
+    const s = st[inp.key] || {};
+    if (inp.choices) { v[inp.key] = inp.choices[s.u ?? inp.def][1]; continue; }
+    const x = num(s.t ?? inp.def, inp.label);
+    const f = inp.units ? inp.units[s.u ?? 0][1] : 1;
+    v[inp.key] = typeof f === 'function' ? f(x) : x * f;
+  }
+  return cv.fn(v);
+}
+/* Python fmt() ile aynı: dB ve % için 4 ondalık, diğerleri %.6g */
+function g6(v) {
+  const e = Math.floor(Math.log10(Math.abs(Number(v.toPrecision(6)))));
+  if (e < -4 || e >= 6) {
+    let [m, ex] = v.toExponential(5).split('e');
+    m = m.includes('.') ? m.replace(/0+$/, '').replace(/\.$/, '') : m;
+    const n = Number(ex);
+    return `${m}e${n < 0 ? '-' : '+'}${String(Math.abs(n)).padStart(2, '0')}`;
+  }
+  return String(Number(v.toPrecision(6)));
+}
+function fmt(v, unit = '') {
+  if (typeof v === 'string') return v;
+  if (v == null || Number.isNaN(v)) return '—';
+  if (!Number.isFinite(v)) return v > 0 ? '∞' : '−∞';
+  if (v === 0) return '0';
+  if (unit.startsWith('dB') || unit === '%' || unit === 'derece') {
+    const s = v.toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+    return s === '-0' || s === '' ? '0' : s;
+  }
+  return g6(v);
+}
+
+</script>
+<script>{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let store = {};
+try { store = JSON.parse(localStorage.getItem('rfemc_cevir') || '{}') || {}; } catch (e) { store = {}; }
+const save = () => { try { localStorage.setItem('rfemc_cevir', JSON.stringify(store)); } catch (e) {} };
+let cur = CONVS[0], st = {};
+
+function stateFor(cv) {
+  const s = (store.v && store.v[cv.id]) || {}, out = {};
+  for (const i of cv.inputs) out[i.key] = { t: s[i.key]?.t ?? (i.choices ? '' : i.def), u: s[i.key]?.u ?? (i.choices ? i.def : 0) };
+  return out;
+}
+function renderTabs() {
+  $('tabs').innerHTML = CONVS.map(c => `<button type="button" class="tab" data-id="${c.id}" aria-current="${c === cur}">${esc(c.name)}</button>`).join('');
+}
+function renderForm() {
+  $('form').innerHTML = cur.inputs.map((i, n) => {
+    const s = st[i.key];
+    if (i.choices && cur.pick && i.key === cur.pick.unit) return '';
+    const sel = (opts, u, cls, key = i.key) => `<select id="u_${key}" class="${cls}" aria-label="${esc(i.label)} birimi">${opts.map((o, k) => `<option value="${k}"${k == u ? ' selected' : ''}>${esc(o[0])}</option>`).join('')}</select>`;
+    if (i.choices) return `<div><label for="u_${i.key}">${esc(i.label)}</label><div class="row">${sel(i.choices, s.u, 'full')}</div></div>`;
+    const pk = cur.pick && i.key === cur.pick.x ? cur.inputs.find(x => x.key === cur.pick.unit) : null;
+    const unit = pk ? sel(pk.choices, st[pk.key].u, '', pk.key) : i.units && i.units.length > 1 ? sel(i.units, s.u, '') : i.units ? `<span class="u" style="align-self:center;color:#c6d3ea">${esc(i.units[0][0])}</span>` : '';
+    return `<div><label for="t_${i.key}">${esc(i.label)}</label><div class="row"><input id="t_${i.key}" class="${n === 0 ? 'big' : ''}" inputmode="decimal" enterkeyhint="done" value="${esc(s.t)}">${unit}</div></div>`;
+  }).join('');
+  $('hint').textContent = cur.hint;
+  $('foot').textContent = cur.pick ? 'Değere dokunun: panoya kopyalanır. ↑ düğmesi o satırı yeni giriş yapar.' : 'Değere dokunun: panoya kopyalanır.';
+}
+function readForm() {
+  for (const i of cur.inputs) {
+    const t = $('t_' + i.key), u = $('u_' + i.key);
+    if (t) st[i.key].t = t.value;
+    if (u) st[i.key].u = Number(u.value);
+  }
+  store.v = store.v || {}; store.v[cur.id] = st; save();
+}
+function calc() {
+  let rows;
+  document.querySelectorAll('#form input').forEach(e => e.removeAttribute('aria-invalid'));
+  try { rows = compute(cur, st); $('err').textContent = ''; }
+  catch (e) {
+    $('err').textContent = '⚠ ' + e.message;
+    const bad = cur.inputs.find(i => e.message.includes(i.label)) || cur.inputs[0];
+    const el = $('t_' + bad.key); if (el) el.setAttribute('aria-invalid', 'true');
+    $('res').style.opacity = .45; return;
+  }
+  $('res').style.opacity = 1;
+  const pu = cur.pick ? cur.pick.list[st[cur.pick.unit].u] : null;
+  $('res').innerHTML = rows.map((r, k) => {
+    if (r[0].startsWith('##')) return `<div class="g">${esc(r[0].slice(3))}</div>`;
+    const v = fmt(r[1], r[2]).replace(/^-/, '−').replace('e-', 'e−'), on = pu && r[2] === pu;
+    const use = cur.pick && cur.pick.list.includes(r[2]) && Number.isFinite(r[1]) ? `<button type="button" class="use" data-k="${k}" aria-label="${esc(r[2])} değerini giriş yap">↑</button>` : '';
+    return `<div class="r${on ? ' on' : ''}"><span class="lab">${esc(r[0])}</span><button type="button" class="val" data-c="${esc(v + (r[2] ? ' ' + r[2] : ''))}">${esc(v)}</button><span class="u">${esc(r[2])}</span>${use}</div>`;
+  }).join('');
+  $('res').rows = rows;
+}
+function open(id, push) {
+  cur = CONVS.find(c => c.id === id) || CONVS[0];
+  st = stateFor(cur); store.last = cur.id; save();
+  renderTabs(); renderForm(); calc();
+  if (push && location.hash !== '#' + cur.id) history.replaceState(null, '', '#' + cur.id);
+  document.querySelector('.tab[aria-current=true]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+}
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1600); }
+
+$('tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) open(b.dataset.id, true); });
+$('form').addEventListener('input', () => { readForm(); calc(); });
+$('form').addEventListener('change', () => { readForm(); calc(); });
+$('form').addEventListener('submit', e => { e.preventDefault(); document.activeElement?.blur(); });
+$('res').addEventListener('click', async e => {
+  const u = e.target.closest('.use'), v = e.target.closest('.val');
+  if (u) {
+    const r = $('res').rows[Number(u.dataset.k)];
+    st[cur.pick.x].t = String(Number(r[1].toPrecision(10))).replace('.', ',');
+    st[cur.pick.unit].u = cur.pick.list.indexOf(r[2]);
+    store.v[cur.id] = st; save(); renderForm(); calc();
+    $('t_' + cur.pick.x).focus(); toast(r[2] + ' giriş yapıldı');
+  } else if (v) {
+    try { await navigator.clipboard.writeText(v.dataset.c); toast('Kopyalandı: ' + v.dataset.c); }
+    catch (err) { toast(v.dataset.c); }
+  }
+});
+window.addEventListener('hashchange', () => open(location.hash.slice(1), false));
+open(location.hash.slice(1) || store.last || CONVS[0].id, false);
+}</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+}
+</script>
+</body></html>
