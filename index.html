@@ -62,7 +62,7 @@ main{padding:16px max(4vw,14px) 28px}
 <div class="wrap">
 <header class="top">
 <h1>RF / EMC birim çevirici</h1>
-<p class="sub">Masaüstü programla aynı formüller · internetsiz çalışır · v1.0</p>
+<p class="sub">Masaüstü programla aynı formüller · v1.1 · <span id="cevrimdisi">çevrimdışı kullanım hazırlanıyor…</span></p>
 <nav class="tabs" id="tabs" aria-label="Çeviriler"></nav>
 <form class="form" id="form" autocomplete="off"></form>
 <p class="hint" id="hint"></p>
@@ -291,6 +291,19 @@ open(location.hash.slice(1) || store.last || CONVS[0].id, false);
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Çevrimdışı kullanıma hazır mı? Dosyalar gerçekten önbellekte ise yeşil yazı gösterilir.
+  const durum = document.getElementById('cevrimdisi');
+  const denetle = () => caches.keys()
+    .then(ks => Promise.all(ks.map(k => caches.open(k).then(c => c.match('index.html')))))
+    .then(rs => {
+      const hazir = !!navigator.serviceWorker.controller && rs.some(Boolean);
+      durum.textContent = hazir ? '✓ internetsiz kullanıma hazır' : 'internetsiz kullanım henüz hazır değil';
+      durum.style.color = hazir ? '#7be3a4' : '#fbbf24';
+      return hazir;
+    }).catch(() => false);
+  let deneme = 0;
+  const bekle = () => denetle().then(h => { if (!h && ++deneme < 10) setTimeout(bekle, 1500); });
+  navigator.serviceWorker.ready.then(bekle);
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
 }
